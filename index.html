@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>دعوة فرح</title>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--night:#123c3a;--jasmine:#f6f8f4;--ink:#17302e;--rose:#a63d61;--gold:#d8b45a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--jasmine);color:var(--ink);font:17px/1.8 Tajawal,sans-serif;text-align:center}
+header{background:var(--night);color:var(--jasmine);padding:56px 20px 90px;border-radius:0 0 50% 50%/0 0 70px 70px}
+h1{font:700 clamp(44px,13vw,76px)/1.5 "Aref Ruqaa",serif;margin:8px 0;color:var(--gold)}
+h2{font:700 28px "Aref Ruqaa",serif;margin:0 0 8px;color:var(--night)}
+main{max-width:520px;margin:auto;padding:0 20px 50px}
+section{padding:32px 0;border-bottom:1px solid #12403a22}
+input,textarea,select,button,.btn{font:inherit;width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #12403a44;background:#fff;color:var(--ink)}
+button,.btn{display:block;background:var(--rose);color:#fff;border:0;font-weight:700;cursor:pointer;text-decoration:none}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+.item{background:#fff;border-radius:10px;padding:10px;margin:8px 0;white-space:pre-wrap}
+.link{background:none;color:var(--rose);width:auto;display:inline;padding:4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div id="kind"></div>
+  <h1 id="names"></h1>
+  <div id="when"></div>
+  <div id="count"></div>
+</header>
+
+<main id="guest">
+  <section>
+    <h2>مستنيينكم</h2>
+    <div id="place"></div>
+    <a class="btn" id="map" target="_blank" rel="noopener">افتح المكان على الخريطة</a>
+  </section>
+  <section>
+    <h2>هتيجي؟</h2>
+    <input id="rName" placeholder="اسمك" maxlength="80">
+    <select id="rCount"><option value="1">لوحدي</option><option value="2">إحنا 2</option><option value="3">إحنا 3</option><option value="4">إحنا 4</option><option value="5">إحنا 5</option></select>
+    <button data-rsvp="yes">أيوه، جاي</button>
+    <button data-rsvp="no" style="background:var(--night)">للأسف مش هقدر</button>
+  </section>
+  <section>
+    <h2>سيب تهنئة للعرسان</h2>
+    <input id="mName" placeholder="اسمك" maxlength="80">
+    <textarea id="mBody" rows="4" placeholder="اكتب تهنئتك" maxlength="1000"></textarea>
+    <button id="send">ابعت التهنئة</button>
+  </section>
+  <section>
+    <h2>صورك من الفرح</h2>
+    <p>ارفع الصور اللي صورتها، وهتوصل للعرسان بس.</p>
+    <input type="file" id="files" accept="image/*" multiple>
+    <button id="upload">ارفع الصور</button>
+    <div id="progress" aria-live="polite"></div>
+  </section>
+  <a href="#couple">دخول العرسان</a>
+</main>
+
+<main id="couple" hidden>
+  <section id="login">
+    <h2>دخول العرسان</h2>
+    <input id="email" type="email" placeholder="الإيميل" dir="ltr">
+    <input id="pass" type="password" placeholder="كلمة السر" dir="ltr">
+    <button id="signin">ادخل</button>
+  </section>
+  <div id="dash" hidden>
+    <section><h2>الحضور</h2><div id="rsvps"></div></section>
+    <section><h2>التهاني</h2><div id="msgs"></div></section>
+    <section><h2>الصور</h2><button id="zip">نزّل كل الصور</button><div class="grid" id="photos"></div></section>
+  </div>
+  <a href="#">رجوع للدعوة</a>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+// ====== عدّل البيانات دي بس ======
+const C = {
+  kind: "بندعوكم لحضور فرح",
+  names: "ميار احمد",
+  date: "2027-01-01 T 19:00:00+02:00",
+  place: "قاعه ريحانه",
+  map: "https://maps.app.goo.gl/obZMYoS8EMet1KTv6?g_st=aw",
+  url: "https://wcuembjbexsbtikgznch.supabase.co",   // Supabase Project URL
+  key: "sb_publishable_VzDuIAuK5PBc6YvzIKbOJw_4N_cNHe0"    // Supabase anon / publishable key
+};
+// =================================
+const $ = id => document.getElementById(id);
+const db = C.url && C.key ? supabase.createClient(C.url, C.key) : null;
+const D = new Date(C.date);
+$("kind").textContent = C.kind;
+$("names").textContent = C.names;
+document.title = "دعوة " + C.names;
+$("when").textContent = D.toLocaleString("ar-EG", {dateStyle:"full", timeStyle:"short"});
+$("place").textContent = C.place;
+$("map").href = C.map;
+const days = Math.ceil((D - Date.now()) / 864e5);
+$("count").textContent = days > 0 ? "فاضل " + days.toLocaleString("ar-EG") + " يوم" : "ذكرى يوم حلو جمعنا";
+
+function ready(){ if(!db) alert("دي معاينة بس، لسه الموقع متوصلش بقاعدة البيانات"); return !!db; }
+async function save(table, row, btn, done){
+  if(!ready()) return;
+  btn.disabled = true;
+  const {error} = await db.from(table).insert(row);
+  btn.disabled = false;
+  alert(error ? "ما اتبعتش، جرّب تاني" : done);
+  return !error;
+}
+document.querySelectorAll("[data-rsvp]").forEach(b => b.onclick = () => {
+  const name = $("rName").value.trim(), yes = b.dataset.rsvp === "yes";
+  if(!name) return alert("اكتب اسمك الأول");
+  save("rsvps", {name, attending: yes, guests: yes ? +$("rCount").value : 0}, b, "وصل ردك، شكراً");
+});
+$("send").onclick = async () => {
+  const name = $("mName").value.trim(), body = $("mBody").value.trim();
+  if(!name || !body) return alert("اكتب اسمك وتهنئتك");
+  if(await save("messages", {name, body}, $("send"), "تهنئتك وصلت")) $("mBody").value = "";
+};
+
+// تصغير الصورة قبل الرفع عشان المساحة والنت
+async function shrink(file){
+  const img = await createImageBitmap(file);
+  const s = Math.min(1, 2000 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas");
+  c.width = img.width * s; c.height = img.height * s;
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, "image/jpeg", .85));
+}
+$("upload").onclick = async () => {
+  const list = [...$("files").files];
+  if(!list.length) return alert("اختار الصور الأول");
+  if(!ready()) return;
+  $("upload").disabled = true;
+  let ok = 0;
+  for(const [i, f] of list.entries()){
+    $("progress").textContent = "بنرفع " + (i+1) + " من " + list.length;
+    try{
+      const name = Date.now() + "-" + Math.random().toString(36).slice(2,8) + ".jpg";
+      const {error} = await db.storage.from("photos").upload(name, await shrink(f), {contentType:"image/jpeg"});
+      if(!error) ok++;
+    }catch(e){}
+  }
+  $("progress").textContent = "اترفع " + ok + " من " + list.length + (ok < list.length ? "، جرّب الباقي تاني" : "، شكراً");
+  $("upload").disabled = false;
+  $("files").value = "";
+};
+
+// ====== صفحة العرسان ======
+let photos = [];
+function item(parent, text, onDelete){
+  const d = document.createElement("div"); d.className = "item"; d.textContent = text;
+  if(onDelete){
+    const b = document.createElement("button"); b.className = "link"; b.textContent = "امسح";
+    b.onclick = async () => { if(confirm("تمسحها نهائي؟")){ await onDelete(); load(); } };
+    d.append(document.createElement("br"), b);
+  }
+  parent.append(d);
+}
+async function all(makeQuery){
+  let out = [];
+  for(let from = 0;; from += 1000){
+    const {data, error} = await makeQuery().range(from, from + 999);
+    if(error) throw error;
+    out = out.concat(data);
+    if(data.length < 1000) return out;
+  }
+}
+async function load(){
+  const r = await all(() => db.from("rsvps").select("*").order("id"));
+  const m = await all(() => db.from("messages").select("*").order("id"));
+  $("rsvps").textContent = "عدد اللي جايين: " + r.reduce((n,x) => n + (x.attending ? x.guests : 0), 0);
+  r.forEach(x => item($("rsvps"), x.name + ": " + (x.attending ? "جاي (" + x.guests + ")" : "مش جاي")));
+  $("msgs").textContent = "";
+  m.forEach(x => item($("msgs"), x.name + "\n" + x.body, () => db.from("messages").delete().eq("id", x.id)));
+  const bucket = db.storage.from("photos");
+  let files = [];
+  for(let offset = 0;; offset += 100){
+    const {data} = await bucket.list("", {limit:100, offset});
+    files = files.concat(data || []);
+    if(!data || data.length < 100) break;
+  }
+  photos = [];
+  for(let i = 0; i < files.length; i += 100){
+    const {data} = await bucket.createSignedUrls(files.slice(i, i+100).map(f => f.name), 3600);
+    photos = photos.concat(data || []);
+  }
+  $("photos").textContent = "";
+  photos.forEach(p => {
+    const box = document.createElement("div"), a = document.createElement("a"), img = new Image(), b = document.createElement("button");
+    a.href = p.signedUrl; a.target = "_blank"; img.src = p.signedUrl; img.loading = "lazy"; img.alt = "صورة من معزوم";
+    b.className = "link"; b.textContent = "امسح";
+    b.onclick = async () => { if(confirm("تمسح الصورة نهائي؟")){ await bucket.remove([p.path]); load(); } };
+    a.append(img); box.append(a, b); $("photos").append(box);
+  });
+}
+async function route(){
+  const couple = location.hash === "#couple";
+  $("couple").hidden = !couple; $("guest").hidden = couple;
+  if(!couple || !db) return;
+  const {data} = await db.auth.getSession();
+  if(data.session){ $("login").hidden = true; $("dash").hidden = false; load(); }
+}
+$("signin").onclick = async () => {
+  if(!ready()) return;
+  const {error} = await db.auth.signInWithPassword({email: $("email").value, password: $("pass").value});
+  if(error) alert("الإيميل أو كلمة السر غلط"); else route();
+};
+$("zip").onclick = async () => {
+  $("zip").disabled = true;
+  const z = new JSZip();
+  for(const [i,p] of photos.entries()){
+    $("zip").textContent = "بنجهّز " + (i+1) + " من " + photos.length;
+    z.file(p.path, await (await fetch(p.signedUrl)).blob());
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(await z.generateAsync({type:"blob"}));
+  a.download = "wedding-photos.zip"; a.click();
+  $("zip").disabled = false; $("zip").textContent = "نزّل كل الصور";
+};
+onhashchange = route; route();
+</script>
+</body>
+</html>
